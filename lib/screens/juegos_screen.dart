@@ -48,8 +48,7 @@ class _JuegosScreenState extends State<JuegosScreen> {
   @override
   void initState() {
     super.initState();
-      selectedCategory = generationNames[widget.initialGeneration];
-    }
+    selectedCategory = generationNames[widget.initialGeneration];
   }
 
   final categories = pokemonGames

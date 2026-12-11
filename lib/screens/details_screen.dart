@@ -2,6 +2,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pokedex/mappers/caracteristicas_mapper.dart';
+import '../shared/infraestructure/service/services.dart';
 import '../shared/utils/pokemon_type_color.dart';
 import '../shared/widget/widget.dart';
 
@@ -20,7 +21,36 @@ class DetailsScreen extends StatefulWidget {
 }
 
 class _DetailsScreenState extends State<DetailsScreen> {
+  bool _esFavorito = false;
   final AudioPlayer _player = AudioPlayer();
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarFavorito();
+  }
+
+  Future<void> _cargarFavorito() async {
+    final nombre = widget.pokemon['name'].toString();
+    final esFavorito = await FavoritosService.esFavorito(nombre);
+
+    if (!mounted) return;
+
+    setState(() {
+      _esFavorito = esFavorito;
+    });
+  }
+
+  Future<void> _alternarFavorito() async {
+    final nombre = widget.pokemon['name'].toString();
+    final nuevoEstado = await FavoritosService.alternar(nombre);
+
+    if (!mounted) return;
+
+    setState(() {
+      _esFavorito = nuevoEstado;
+    });
+  }
 
   Future<void> _playCry(String version) async {
     final id = widget.pokemon['id'];
@@ -85,6 +115,15 @@ class _DetailsScreenState extends State<DetailsScreen> {
           fontWeight: FontWeight.bold,
         ),
         centerTitle: true,
+        actions: [
+          IconButton(
+            tooltip: _esFavorito ? 'Quitar de favoritos' : 'Agregar a favoritos',
+            onPressed: _alternarFavorito,
+            icon: Icon(
+              _esFavorito ? Icons.favorite : Icons.favorite_border,
+            ),
+          )
+        ]
       ),
       floatingActionButton: FloatingActionButton(
         child: Icon(Icons.arrow_back_ios_new_rounded),
