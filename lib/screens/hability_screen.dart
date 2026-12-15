@@ -1,162 +1,364 @@
-//version de prueba
-
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-
+import 'package:pokedex/shared/infraestructure/service/poke_api_service.dart';
 import '../shared/widget/widget.dart';
 
-class HabilitysScreen extends StatefulWidget {
+class AbilitiesScreen extends StatefulWidget {
 
-  final Map<String, dynamic> pokemon;
+  final Map<String, dynamic> ability;
 
-
-  const HabilitysScreen({
-    super.key, 
-    required this.pokemon, 
+  const AbilitiesScreen({
+    super.key,
+    required this.ability,
   });
 
   @override
-  State<HabilitysScreen> createState() => _HabilitysScreenState();
+  State<AbilitiesScreen> createState() => _AbilitiesScreenState();
 }
 
-  late Map<String, dynamic> currentPokemon;
-  late final List<MapEntry<String, String>> abilitiesOptions;
-  String? selectedAbilitiesUrl;
-  String selectedAbilitiesGroup = 'all';
-  bool isLoading = false;
+class _AbilitiesScreenState extends State<AbilitiesScreen> {
 
+  late Future<Map<String, dynamic>> _abilityFuture;
 
-  // @override
-  // void initState() {
-  //   super.initState();
-  //   final abilities = widget.pokemon['abilities'];
-  //   currentPokemon = widget.pokemon;
+  @override
+  void initState() {
+    super.initState();
+    _loadAbility();
+  }
 
-  //   abilitiesOptions = abilities is Map
-  //     ? collectSprites(Map<String, dynamic>.from(abilities))
-  //     : [];
+  void _loadAbility() {
+    _abilityFuture = obtenerHabilidadPorUrl(
+      widget.ability['url'] as String
+    );
+  }
 
-  //     if(abilitiesOptions.isNotEmpty) {
-  //       final defaultAbilities = abilitiesOptions.where((abilities) => abilities.key == 'name');
+  void _retryLoading() {
+    setState(_loadAbility);
+  }
 
-  //       selectedAbilitiesUrl = defaultAbilities.isNotEmpty
-  //         ? defaultAbilities.first.value
-  //         :abilitiesOptions.first.value;
-  //     }
-  // }
+  String _formatName(String name) {
+    return name
+        .replaceAll('-', ' ')
+        .replaceAll('_', ' ')
+        .split(' ')
+        .where((word) => word.isNotEmpty)
+        .map((word) => '${word[0].toUpperCase()}${word.substring(1)}')
+        .join(' ');
+  }
 
-        final visibleAbilities = abilitiesOptions.where((abilities){
-        final path = abilities.key;
+  Map<String, dynamic>? _findEntryLenguage(
+    List<dynamic> entries,
+    String lenguage
+  ) {
+    for (final entry in entries.whereType<Map>()) {
+      final entryLenguage = entry['language'];
 
-        switch (selectedAbilitiesGroup){
-          case 'main':
-          return !path.startsWith('other.') &&
-            !path.startsWith('versions.');
+      if (entryLenguage is Map && entryLenguage ['name'] == lenguage) {
+        return Map<String, dynamic>.from(entry);
+      }
+    }
+    return null;
+  }
 
-          case 'other':
-            return path.startsWith('other.');
-
-          case 'versions':
-            return path.startsWith('versions.');
-
-          case 'ninguno':
-            return false;
-
-          case 'all':
-          default:
-            return true;
-        }
-      }).toList();
-
-class _HabilitysScreenState extends State<HabilitysScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       //color del fondo scafoold
       backgroundColor: Colors.blue,
-      //cabeza del codigo 
+      //cabeza del codigo
       appBar: AppBar(
-        backgroundColor: Colors.blueAccent.shade700,
+        backgroundColor: Color(0xFF1769AA),
+        foregroundColor: Colors.white,
         //llama el nombre del pokemon para el titulo desde la api
-        title: Text(widget.pokemon['name']),
-        titleTextStyle: TextStyle(
-          color: Colors.black,
-          fontSize: 30,
+        title: Text(
+          _formatName(widget.ability['name'] as String)
         ),
         centerTitle: true,
+        elevation: 0,
       ),
-
-      //whidget scroll con el fin de que no se desborden los pixeles 
-      body: SingleChildScrollView(
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [      
-              Card(
-                color: Colors.blue,
-                margin: const EdgeInsets.all(12),
-                child: Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      if ( selectedAbilitiesUrl != null)
-                      Image.network(
-                        selectedAbilitiesUrl!,
-                        width: 200,
-                        height: 200,
-                        errorBuilder: (context, error, stackTrace) =>
-                          const Icon(Icons.catching_pokemon_outlined, size: 100),
-                      )
-                      else 
-                      const Icon(Icons.catching_pokemon, size: 100),
-
-                      SpritesFiltres(
-                        selectedGroup: selectedAbilitiesGroup, 
-                        onGroupChanged: (group){
-                          if (group != null) {
-                          setState(() {
-                              selectedAbilitiesGroup = group;
-                            });
-                          }
-                        },
-                      ),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        alignment: WrapAlignment.center,
-                        children: [
-                          for (final abilities in visibleAbilities)
-                          SpritesButton(
-                            sprite: abilities,
-                            isSelected: selectedAbilitiesUrl == abilities.value,
-                            onPressed: () {
-                              setState(() {
-                                selectedAbilitiesUrl = abilities.value;
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-
-      //trae el drawer a details
-      drawer: const DrawerScreen(),
       //trae el widget de podexnavigatio
       bottomNavigationBar: PokedexNavigationBar(
         currentIndex: 0,
-        onTap: (index) {
-          if (index == 1) context.go('/search');
-        },
+      ),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/down_bicicle.gif',
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return const ColoredBox(color: Colors.blue);
+              },
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withOpacity(0.4),
+                    Colors.black.withOpacity(0.4),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          FutureBuilder<Map<String, dynamic>>(
+            future: _abilityFuture, 
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              if (snapshot.hasError) {
+                return Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'No se pudo cargar la habilidad:\n${snapshot.error}',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: _retryLoading,
+                          child: const Text('Intenta de nuevo.')
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              if (!snapshot.hasData) {
+                return const Center(
+                  child: Text(
+                    'No se encontraron datos de esta habilidad.',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                );
+              }
+
+              final ability = snapshot.data!;
+
+              final effectEntries = ability['effect_entries'] as List? ?? [];
+
+              final flavorEntries = ability['flavor_text_entries'] as List? ?? [];
+              
+              final pokemonEntries = ability['pokemon'] as List? ?? [];
+
+              final spanishEffect = _findEntryLenguage(effectEntries, 'es');
+
+              final englishEffect = _findEntryLenguage(effectEntries, 'en');
+
+              final spanishFlavor = _findEntryLenguage(flavorEntries, 'es');
+                            
+              final englishFlavor = _findEntryLenguage(flavorEntries, 'en');
+
+              final description = spanishEffect?['effect'] ?? 
+                                  englishEffect?['effect'] ?? 
+                                 'Esta habilidad no tiene una descripcion disponible.';
+
+              final flavorText = spanishFlavor?['flavor_text'] ?? englishFlavor?['flavor_text'];
+
+              //whidget scroll con el fin de que no se desborden los pixeles
+              return SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withOpacity(0.4),
+                            Colors.black.withOpacity(0.4),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.5),
+                            blurRadius: 8,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 32,
+                            backgroundColor: Colors.white.withOpacity(0.2),
+                            child: Icon(
+                              Icons.psychology_outlined,
+                              size: 48,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Habilidad Pokemon',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 1.2,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  _formatName(widget.ability['name'] as String),
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ), 
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 16),
+                
+                  _infoCard(
+                    icon: Icons.description_outlined,
+                    title: 'Descripción',
+                    child: Text(
+                      description.toString(),
+                      style: const TextStyle(
+                        fontSize: 16, 
+                        height: 1.5
+                      ),
+                    ),
+                  ),
+
+                  if (flavorText != null)
+                    _infoCard(
+                      icon: Icons.text_snippet_outlined,
+                      title: 'Texto del juego',
+                      child: Text(
+                        flavorText.toString().replaceAll('\n', ' '),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+
+                  const SizedBox(height: 16),
+
+                  _infoCard(
+                    icon: Icons.catching_pokemon_outlined,
+                    title: 'Pokemon con esta habilidad: ${pokemonEntries.length}',
+                    child: Column(
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Pokemon con esta habilidad: ${pokemonEntries.length}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 8),
+
+                        for (final entry in pokemonEntries.whereType<Map>())
+                          if (entry['pokemon'] is Map && entry['pokemon']['name'] is String)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: CircleAvatar(
+                                backgroundColor: Colors.blue,
+                                child: Icon(
+                                  entry['is_hidden'] == true
+                                      ? Icons.visibility_off
+                                      :Icons.catching_pokemon,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              title: Text(
+                                _formatName(
+                                  entry['pokemon']['name'] as String,
+                                ),
+                              ),
+
+                              subtitle: entry['is_hidden'] == true
+                                              ? const Text('Habilidad oculta')
+                                              : null
+
+                            ),
+                      ],
+                    ),
+                  ),
+                ],
+                ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }
 }
 
+
+Widget _infoCard({
+  required IconData icon,
+  required String title,
+  required Widget child,
+}) {
+  return Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.9),
+      borderRadius: BorderRadius.circular(16),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(0.5),
+          blurRadius: 10,
+          offset: const Offset(0, 4),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: Colors.blue.withOpacity(0.1),
+              child: Icon(icon, color: Colors.blue.shade700),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              title,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        child,
+      ],
+    ),
+  );
+}
