@@ -33,8 +33,10 @@ class _AbilitieListScreenState extends State<AbilitieListScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Lista de Habilidades'),
-        backgroundColor: Colors.blueAccent.shade700,
+        backgroundColor: const Color(0xFF1769AA),
+        foregroundColor: Colors.white,
         centerTitle: true,
+        elevation: 0,
         titleTextStyle: TextStyle(
           color: Colors.black,
           fontSize: 25,
@@ -46,26 +48,46 @@ class _AbilitieListScreenState extends State<AbilitieListScreen> {
       ),
       body: Stack(
         children: [
-          SizedBox.expand(
+          Positioned.fill(
             child: Image.asset(
               'assets/images/charmander_pidgey.jpg',
               fit: BoxFit.cover,
             ),    
           ),
-          SizedBox.expand(
-            child: Container(
-              color: Colors.black.withValues(alpha: 0.4),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withOpacity(0.4),
+                    Colors.black.withOpacity(0.4),
+                  ],
+                ),
+              ),
             ),
           ),
           FutureBuilder<List<Map<String,dynamic>>>(
             future: abilities,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child:  CircularProgressIndicator());
+                return const Center(
+                  child:  CircularProgressIndicator()
+                );
               }
 
               if (snapshot.hasError || !snapshot.hasData) {
-                return Center(child: Text('No se puede cargar la lista de habilidades.'));
+                return Center(
+                  child: Text(
+                    'No se puede cargar la lista de habilidades.',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20,
+                    ),
+                  ),
+                );
               }
 
               final filteredAbilities = snapshot.data!.where((ability) {
@@ -79,6 +101,7 @@ class _AbilitieListScreenState extends State<AbilitieListScreen> {
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: TextField(
+                      style: const TextStyle(color: Colors.black),
                       decoration: InputDecoration(
                         labelText: 'Buscar habilidad',
                         labelStyle: TextStyle(
@@ -86,8 +109,19 @@ class _AbilitieListScreenState extends State<AbilitieListScreen> {
                         ),
                         prefixIcon: Icon(Icons.search),
                         prefixIconColor: Colors.white,
-                        border: OutlineInputBorder(),
-                        
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(
+                            color: Color(0xFF64B5F6),
+                            width: 2,
+                          ),
+                        ),
+                        filled: true,
+                        fillColor: Colors.white,
                       ),
                       onChanged: (value) {
                         setState(() {
@@ -98,30 +132,68 @@ class _AbilitieListScreenState extends State<AbilitieListScreen> {
                   ),
                   Expanded(
                     child: filteredAbilities.isEmpty 
-                    ? const Center(child: Text(
-                      'Esta Generacion no implemento Habilidades (Hasta los remakes).',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 20,
+                    ? Center(
+                      child: Container(
+                        margin: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withOpacity(0.4),
+                              Colors.black.withOpacity(0.4),
+                            ],
+                          ),
+                        ), 
+                        child: const Text(
+                          'Esta Generacion no implemento Habilidades (Hasta los remakes).',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 20,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
                       ),
-                      textAlign: TextAlign.center,
-                    ))
-                    : ListView.builder(
+                    )
+                    : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                       itemCount: filteredAbilities.length,
+                      separatorBuilder: (context, index) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
                         final ability = filteredAbilities[index];
-                        return ListTile(
-                          leading: const Icon(Icons.psychology),
-                          iconColor: Colors.white,
-                          title: Text(
-                            _formatName(ability['name'] as String),
+                        return Card(
+                          margin: EdgeInsets.zero,
+                          elevation: 2,
+                          clipBehavior: Clip.antiAlias,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
                           ),
-                          textColor: Colors.white,
-                          trailing: const Icon(Icons.chevron_left_outlined),
-                          onTap: () => context.push(
-                            '/abilities',
-                            extra: ability
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, 
+                              vertical: 8
+                            ),
+                            leading: CircleAvatar(
+                              backgroundColor: Color(0xFFE3F2FD),
+                              child: Icon(
+                                Icons.psychology, 
+                                color: Color(0xFF1769AA),
+                              ),
+                            ),
+                            title: Text(
+                              _formatName(ability['name'] as String),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => context.push(
+                              '/abilities',
+                              extra: ability
+                            ),
                           ),
                         );
                       },

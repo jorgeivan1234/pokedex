@@ -66,12 +66,14 @@ class _AbilitiesScreenState extends State<AbilitiesScreen> {
       backgroundColor: Colors.blue,
       //cabeza del codigo
       appBar: AppBar(
-        backgroundColor: Colors.blueAccent.shade700,
+        backgroundColor: Color(0xFF1769AA),
+        foregroundColor: Colors.white,
         //llama el nombre del pokemon para el titulo desde la api
         title: Text(
           _formatName(widget.ability['name'] as String)
         ),
         centerTitle: true,
+        elevation: 0,
       ),
       //trae el widget de podexnavigatio
       bottomNavigationBar: PokedexNavigationBar(
@@ -82,15 +84,24 @@ class _AbilitiesScreenState extends State<AbilitiesScreen> {
           Positioned.fill(
             child: Image.asset(
               'assets/images/down_bicicle.gif',
-              fit: BoxFit.fill,
+              fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) {
                 return const ColoredBox(color: Colors.blue);
               },
             ),
           ),
           Positioned.fill(
-            child: ColoredBox(
-              color: Colors.black.withValues(alpha: 0.2),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withOpacity(0.4),
+                    Colors.black.withOpacity(0.4),
+                  ],
+                ),
+              ),
             ),
           ),
 
@@ -158,64 +169,112 @@ class _AbilitiesScreenState extends State<AbilitiesScreen> {
               //whidget scroll con el fin de que no se desborden los pixeles
               return SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
-                child: Card(
-                  color: Colors.white.withValues(alpha: 0.7),
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _formatName(ability['name'] as String),
-                            style: Theme.of(context)
-                              .textTheme
-                              .headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.bold),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withOpacity(0.4),
+                            Colors.black.withOpacity(0.4),
+                          ],
                         ),
-
-                        const SizedBox(height: 16),
-
-                        const Text(
-                          'Descripción',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.5),
+                            blurRadius: 8,
+                            offset: const Offset(0, 4),
                           ),
-                        ),
-                        
-                        const SizedBox(height: 8),
+                        ],
+                      ),
 
-                        Text(
-                          description.toString(),
-                          textAlign: TextAlign.justify,
-                        ),
-
-                        if (flavorText != null) ...[
-
-                          const SizedBox(height: 16),
-
-                          const Text(
-                            'Texto del juego',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 32,
+                            backgroundColor: Colors.white.withOpacity(0.2),
+                            child: Icon(
+                              Icons.psychology_outlined,
+                              size: 48,
+                              color: Colors.white,
                             ),
                           ),
-
-                          const SizedBox(height: 8),
-
-                          Text(
-                            flavorText.toString().replaceAll('\n', ' '),
-                            textAlign: TextAlign.justify,
-                          )
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Habilidad Pokemon',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 1.2,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  _formatName(widget.ability['name'] as String),
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ), 
+                          ),
                         ],
+                      ),
+                    ),
+                  const SizedBox(height: 16),
+                
+                  _infoCard(
+                    icon: Icons.description_outlined,
+                    title: 'Descripción',
+                    child: Text(
+                      description.toString(),
+                      style: const TextStyle(
+                        fontSize: 16, 
+                        height: 1.5
+                      ),
+                    ),
+                  ),
 
-                        const SizedBox(height: 16),
+                  if (flavorText != null)
+                    _infoCard(
+                      icon: Icons.text_snippet_outlined,
+                      title: 'Texto del juego',
+                      child: Text(
+                        flavorText.toString().replaceAll('\n', ' '),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
 
-                        Text(
-                          'Pokemon con esta habilidad: ${pokemonEntries.length}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
+                  const SizedBox(height: 16),
+
+                  _infoCard(
+                    icon: Icons.catching_pokemon_outlined,
+                    title: 'Pokemon con esta habilidad: ${pokemonEntries.length}',
+                    child: Column(
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Pokemon con esta habilidad: ${pokemonEntries.length}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
                           ),
                         ),
 
@@ -225,10 +284,14 @@ class _AbilitiesScreenState extends State<AbilitiesScreen> {
                           if (entry['pokemon'] is Map && entry['pokemon']['name'] is String)
                             ListTile(
                               contentPadding: EdgeInsets.zero,
-                              leading: Icon(
-                                entry['is_hidden'] == true
+                              leading: CircleAvatar(
+                                backgroundColor: Colors.blue,
+                                child: Icon(
+                                  entry['is_hidden'] == true
                                       ? Icons.visibility_off
                                       :Icons.catching_pokemon,
+                                  color: Colors.white,
+                                ),
                               ),
                               title: Text(
                                 _formatName(
@@ -240,10 +303,11 @@ class _AbilitiesScreenState extends State<AbilitiesScreen> {
                                               ? const Text('Habilidad oculta')
                                               : null
 
-                            )
-                      ],               
+                            ),
+                      ],
                     ),
                   ),
+                ],
                 ),
               );
             },
@@ -252,4 +316,49 @@ class _AbilitiesScreenState extends State<AbilitiesScreen> {
       ),
     );
   }
+}
+
+
+Widget _infoCard({
+  required IconData icon,
+  required String title,
+  required Widget child,
+}) {
+  return Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.9),
+      borderRadius: BorderRadius.circular(16),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(0.5),
+          blurRadius: 10,
+          offset: const Offset(0, 4),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: Colors.blue.withOpacity(0.1),
+              child: Icon(icon, color: Colors.blue.shade700),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              title,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        child,
+      ],
+    ),
+  );
 }

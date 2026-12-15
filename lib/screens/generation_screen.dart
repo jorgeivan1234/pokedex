@@ -32,229 +32,124 @@ class GenerationScreen extends StatelessWidget {
         child: Icon(Icons.arrow_back_ios_new_rounded),
         onPressed: () => context.go('/home'), 
       ),
-      body: Stack(
+      body: ListView(
+        padding: const EdgeInsets.all(16),
         children: [
-          SizedBox.expand(
-            child: Image.asset(
-              'assets/images/bulbasaur_totodile.gif',
-              fit: BoxFit.fill
+
+          Text(
+            'Explora por region',
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.bold
             ),
           ),
-          SizedBox.expand(
-            child: Container(
-              color: Colors.black.withValues(alpha: 0.4),
+
+          const SizedBox(height: 16),
+
+          Text(
+            'Elige una generacion para descubrir sus Pokemon y juegos.',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Colors.black,
+              fontWeight: FontWeight.bold
             ),
           ),
-          ListView(
-            children: [
-              ListTile(
-                leading: Icon(Icons.catching_pokemon, color: Colors.red,),
-                title: Text(
-                  'Generacion 1',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                subtitle: Text(
-                  'Kanto',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                onTap: (){
-                  context.push(
-                    '/region',
-                    extra: {'name': 'Kanto', 'generation': 1},
-                  );
-                },          
-              ),
-              ListTile(
-                leading: Icon(Icons.catching_pokemon, color: Colors.blue),
-                title: Text(
-                  'Generacion 2',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                subtitle: Text(
-                  'Johto',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                onTap: (){
-                  context.push(
-                    '/region',
-                    extra: {'name': 'Johto', 'generation': 2},
-                  );
-                },  
-              ),
-              ListTile(
-                leading: Icon(Icons.catching_pokemon, color: Colors.lime),
-                title: Text(
-                  'Generacion 3',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                subtitle: Text(
-                  'Hoenn',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                onTap: (){
-                  context.push(
-                    '/region',
-                    extra: {'name': 'Hoenn', 'generation': 3},
-                  );
-                },  
-              ),
-              ListTile(
-                leading: Icon(Icons.catching_pokemon, color: Colors.purpleAccent),
-                title: Text(
-                  'Generacion 4',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                subtitle: Text(
-                  'Sinnoh',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                onTap: (){
-                  context.push(
-                    '/region',
-                    extra: {'name': 'Sinnoh', 'generation': 4},
-                  );
-                },  
-              ),
-              ListTile(
-                leading: Icon(Icons.catching_pokemon, color: Colors.white),
-                title: Text(
-                  'Generacion 5',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                subtitle: Text(
-                  'Unova',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                onTap: (){
-                  context.push(
-                    '/region',
-                    extra: {'name': 'Unova', 'generation': 5},
-                  );
-                },  
-              ),
-              ListTile(
-                leading: Icon(Icons.catching_pokemon, color: Colors.green),
-                title: Text(
-                  'Generacion 6',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                subtitle: Text(
-                  'Kalos',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                onTap: (){
-                  context.push(
-                    '/region',
-                    extra: {'name': 'Kalos', 'generation': 6},
-                  );
-                },  
-              ),
-              ListTile(
-                leading: Icon(Icons.catching_pokemon, color: Colors.cyan),
-                title: Text(
-                  'Generacion 7',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                subtitle: Text(
-                  'Alola',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                onTap: (){
-                  context.push(
-                    '/region',
-                    extra: {'name': 'Alola', 'generation': 7},
-                  );
-                },  
-              ),
-              ListTile(
-                leading: Icon(Icons.catching_pokemon, color: Colors.yellow),
-                title: Text(
-                  'Generacion 8',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                subtitle: Text(
-                  'Galar',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                onTap: (){
-                  context.push(
-                    '/region',
-                    extra: {'name': 'Galar', 'generation': 8},
-                  );
-                },  
-              ),
-              ListTile(
-                leading: Icon(Icons.catching_pokemon, color: const Color.fromARGB(255, 2, 255, 230)),
-                title: Text(
-                  'Generacion 9',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                subtitle: Text(
-                  'Paldea',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                onTap: (){
-                  context.push(
-                    '/region',
-                    extra: {'name': 'Paldea', 'generation': 9},
-                  );
-                },  
-              ),
-              ListTile(
-                leading: Icon(Icons.catching_pokemon, color: Colors.amber),
-                title: Text(
-                  'Generacion 10',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-                subtitle: Text(
-                  'Proximamente...',
-                  style: TextStyle(
-                    color: Colors.white
-                  )
-                ),
-              ),
-            ],
+
+          const SizedBox(height: 16),
+
+          ..._generations.map(
+            (generation) => _generationCard(context, generation)
           ),
         ],
       ),
     );
   }
+}
+
+class _Generation {
+
+  const _Generation({
+    required this.number, 
+    required this.region, 
+    required this.color,
+    this.available = true
+  });
+
+  final int number;
+  final String region;
+  final Color color;
+  final bool available;
+}
+
+const _generations = <_Generation>[
+  _Generation(number: 1, region: 'Kanto', color: Color(0xFFE53935)),
+  _Generation(number: 2, region: 'Johto', color: Color(0xFF1E88E5)),
+  _Generation(number: 3, region: 'Hoenn', color: Color(0xFFCDDC39)),
+  _Generation(number: 4, region: 'Sinnoh', color: Color(0xFF9C27B0)),
+  _Generation(number: 5, region: 'Unova', color: Color(0xFF212121)),
+  _Generation(number: 6, region: 'Kalos', color: Color( 0xFF4CAF50)),
+  _Generation(number: 7, region: 'Alola', color: Color(0xFF00BCD4)),
+  _Generation(number: 8, region: 'Galar', color: Color(0xFFFFEB3B)),  
+  _Generation(number: 9, region: 'Paldea', color: Color(0xFFEF6C00)),
+  _Generation(
+    number: 10,
+    region: 'Proximamente...',
+    color: Color(0xFF9E9E9E),
+    available: false,
+  ),
+];
+
+Widget _generationCard(BuildContext context, _Generation generation) {
+  return Card(
+    margin: const EdgeInsets.only(bottom: 12),
+    clipBehavior: Clip.antiAlias,
+    elevation: 2,
+    child: InkWell(
+      onTap: generation.available
+        ? () => context.push(
+          '/region',
+          extra: {
+            'name': generation.region, 
+            'generation': generation.number
+          },
+        )
+        : null,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 24,
+              backgroundColor: generation.color.withValues(alpha: 0.2),
+              child: Icon(
+                Icons.catching_pokemon,
+                color: generation.color,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Generacion ${generation.number}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(generation.region),
+                ],
+              ),
+            ),
+            Icon(
+              generation.available
+                ? Icons.chevron_right
+                : Icons.lock_outline,
+              color: Colors.black,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
