@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pokedex/shared/widget/widget.dart';
@@ -32,6 +34,42 @@ class NewsScreen extends StatefulWidget {
 class _NewsScreenState extends State<NewsScreen> {
 
   String _selectedCategory = 'Todas';
+  String _searchQuery = '';
+  bool _showSavedOnly = false;
+  final Set<PokemonNews> _savedNews = {};
+
+  void _toggleSavedNews(PokemonNews news) {
+    setState(() {
+      if (_savedNews.contains(news)) {
+        _savedNews.remove(news);
+      } else {
+        _savedNews.add(news);
+      }
+    });
+  }
+
+  void _openRandomNews() {
+    final candidates = filteredNews;
+
+    if (candidates.isNotEmpty) {
+      _openNews(candidates[Random().nextInt(candidates.length)]);
+    }
+  }
+
+  List<PokemonNews> get filteredNews => _news.where((news) {
+    final matchesCategory =
+        _selectedCategory == 'Todas' || news.category == _selectedCategory;
+    final matchesSearch = [
+      news.title,
+      news.summary,
+      news.content,
+      news.category,
+    ].any((text) =>
+        text.toLowerCase().contains(_searchQuery.toLowerCase()));
+    final matchesSaved = !_showSavedOnly || _savedNews.contains(news);
+
+    return matchesCategory && matchesSearch && matchesSaved;
+  }).toList();
 
   static const _categories = <String> [
     'Todas',
@@ -204,13 +242,6 @@ class _NewsScreenState extends State<NewsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    //filtro para las noticias
-    final fillteredNews = _selectedCategory == 'Todas'
-          ? _news
-          : _news
-              .where((news) => news.category == _selectedCategory)
-              .toList();
-
     return Scaffold(
       appBar: AppBar(
         title: Text('Noticias'),
@@ -242,6 +273,44 @@ class _NewsScreenState extends State<NewsScreen> {
           SafeArea(
             child: Column(
               children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: TextField(
+                    onChanged: (value) => setState(() => _searchQuery = value.trim()),
+                    decoration: InputDecoration(
+                      hintText: 'Buscar noticias, juegos, eventos...',
+                      prefixIcon: const Icon(Icons.search),
+                      filled: true,
+                      fillColor: Colors.white.withValues(alpha: 0.9),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Row(
+                    children: [
+                      FilterChip(
+                        label: const Text('Guardadas'),
+                        selected: _showSavedOnly,
+                        avatar: Icon(
+                          _showSavedOnly ? Icons.bookmark : Icons.bookmark_border,
+                        ),
+                        onSelected: (value) => setState(() => _showSavedOnly = value),
+                      ),
+                      const Spacer(),
+                      FilledButton.tonalIcon(
+                        onPressed: _openRandomNews,
+                        icon: const Icon(Icons.shuffle),
+                        label: const Text('Noticia aleatoria'),
+                      ),
+                    ],
+                  ),
+                ),
+
                 SizedBox(
                   height: 64,
                   child: ListView.separated(
@@ -268,94 +337,122 @@ class _NewsScreenState extends State<NewsScreen> {
                 ),
 
                 Expanded(
-                  child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-                    itemCount: fillteredNews.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12), 
-                    itemBuilder: ((context, index) {
-                      final news = fillteredNews[index];
+                  child: filteredNews.isEmpty
+                      ? Center(
+                          child: Container(
+                            margin: const EdgeInsets.all(24),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.9),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: const Text(
+                              'No se encontraron noticias con esos filtros.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                          itemCount: filteredNews.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (context, index) {
+                            final news = filteredNews[index];
+                            final isSaved = _savedNews.contains(news);
 
-                      //Pantallas de cada Card con una imagen y su categoria
-                      return Card(
-                        clipBehavior: Clip.antiAlias,
-                        elevation: 4,
-                        child: InkWell(
-                          onTap: () => _openNews(news),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Image.asset(
-                                news.image,
-                                height: 150,
-                                width: double.infinity,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => const SizedBox(
-                                  height: 150,
-                                  child: ColoredBox(
-                                    color: Colors.red,
-                                    child: Icon(
-                                      Icons.newspaper,
-                                      size: 40,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
-
-                              //cuadro de la parte inferior
-                              Padding(
-                                padding: const EdgeInsets.all(16),
+                            return Card(
+                              clipBehavior: Clip.antiAlias,
+                              elevation: 4,
+                              child: InkWell(
+                                onTap: () => _openNews(news),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Row(
-                                      children: [
-                                        //
-                                        Text(
-                                          news.category.toUpperCase(),
-                                          style: TextStyle(
-                                            color: Theme.of(context).colorScheme.primary,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 12,
-                                          ), 
+                                    Image.asset(
+                                      news.image,
+                                      height: 150,
+                                      width: double.infinity,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, _, _) => const SizedBox(
+                                        height: 150,
+                                        child: ColoredBox(
+                                          color: Colors.red,
+                                          child: Icon(
+                                            Icons.newspaper,
+                                            size: 40,
+                                            color: Colors.white,
+                                          ),
                                         ),
-
-                                        const Spacer(),
-
-                                        //fecha
-                                        Text(
-                                          news.date.toUpperCase(),
-                                          style: Theme.of(context).textTheme.bodySmall,
-                                        ),
-                                      ],
-                                    ),
-
-                                    const SizedBox(height: 8),
-
-                                    //titulo
-                                    Text(
-                                      news.title.toUpperCase(),
-                                      style: Theme.of(context).textTheme.titleLarge ?.copyWith(
-                                                                                        fontWeight: FontWeight.bold
                                       ),
                                     ),
-
-                                    const SizedBox(height: 6),
-
-                                    //Descripcion
-                                    Text(
-                                      news.summary,
-                                      style: Theme.of(context).textTheme.bodyMedium
+                                    Padding(
+                                      padding: const EdgeInsets.all(16),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Text(
+                                                news.category.toUpperCase(),
+                                                style: TextStyle(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .primary,
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 12,
+                                                ),
+                                              ),
+                                              const Spacer(),
+                                              Text(
+                                                news.date.toUpperCase(),
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .bodySmall,
+                                              ),
+                                              IconButton(
+                                                tooltip: isSaved
+                                                    ? 'Quitar de guardadas'
+                                                    : 'Guardar noticia',
+                                                visualDensity:
+                                                    VisualDensity.compact,
+                                                icon: Icon(
+                                                  isSaved
+                                                      ? Icons.bookmark
+                                                      : Icons.bookmark_border,
+                                                ),
+                                                onPressed: () =>
+                                                    _toggleSavedNews(news),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            news.title.toUpperCase(),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleLarge
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            news.summary,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodyMedium,
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
-                            ],
-                          ),
+                            );
+                          },
                         ),
-                      );
-                    }), 
-                  ),
                 ),
               ],
             ),
