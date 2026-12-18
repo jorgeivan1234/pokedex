@@ -91,18 +91,50 @@ class DrawerScreen extends StatelessWidget {
 
               ListTile(
                 leading: const Icon(Icons.present_to_all),
-                title: const Text('estrategias'),
+                title: const Text(
+                  'estrategias',
+                  style: TextStyle(
+                    fontSize: 12, 
+                    fontStyle: FontStyle.normal,
+                    color: Colors.white
+                  ),
+                ),
+                subtitle: const Text(
+                  'Proximamente',
+                  style: TextStyle(
+                    fontSize: 12, 
+                    fontStyle: FontStyle.normal,
+                    color: Colors.white
+                  )
+                ),
+                enabled: false,
                 textColor: Colors.white,
                 iconColor: Colors.white,
-                onTap: () => context.go('/strategy'),
+                // onTap: () => context.go('/strategy'),
               ),
 
               ListTile(
                 leading: const Icon(Icons.data_object),
-                title: const Text('Objetos'),
+                title: const Text(
+                  'Objetos',
+                  style: TextStyle(
+                    fontSize: 12, 
+                    fontStyle: FontStyle.normal,
+                    color: Colors.white
+                  )
+                ),
+                subtitle: const Text(
+                  'Proximamente',
+                  style: TextStyle(
+                    fontSize: 12, 
+                    fontStyle: FontStyle.normal,
+                    color: Colors.white
+                  )
+                ),
+                enabled: false,
                 textColor: Colors.white,
                 iconColor: Colors.white,
-                onTap: () => context.go('/items'),
+                // onTap: () => context.go('/items'),
               ),
 
               ListTile(
@@ -110,7 +142,8 @@ class DrawerScreen extends StatelessWidget {
                 title: const Text('Movimientos'),
                 textColor: Colors.white,
                 iconColor: Colors.white,
-                onTap: () => context.go('/moves'),
+                onTap: () => context.go('/generation'),
+                subtitle: const Text('Elige de una generacion'),
               ),
 
               ListTile(

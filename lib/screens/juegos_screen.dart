@@ -42,7 +42,7 @@ class _JuegosScreenState extends State<JuegosScreen> {
   
   String? selectedCategory;
   String? selectedPlatform;
-  String? selectedSubCategory = 'Todos';
+  String _searchQuery = '';
 
 
   @override
@@ -55,7 +55,9 @@ class _JuegosScreenState extends State<JuegosScreen> {
       .map((game) => game.generacion.split(',').first.trim())
       .toSet()
       .toList()
-    ..sort();
+    ..sort(
+      (a, b) => generationNumbers[a]!.compareTo(generationNumbers[b]!),
+    );
 
   final platforms = pokemonGames
       .map((game) => game.plataforma)
@@ -66,14 +68,40 @@ class _JuegosScreenState extends State<JuegosScreen> {
   List<PokemonGameModel> get filteredGames {
     return pokemonGames.where((game) {
       final gameCategory = game.generacion.split(',').first.trim();
+      final query = _searchQuery.trim().toLowerCase();
 
       final matchesCategory =
           selectedCategory == null || gameCategory == selectedCategory;
       final matchesPlatform =
           selectedPlatform == null || game.plataforma == selectedPlatform;
+      final matchesSearch = query.isEmpty ||
+          [
+            game.title,
+            game.description,
+            game.plataforma,
+            game.genero,
+            game.generacion,
+          ].any((value) => value.toLowerCase().contains(query));
 
-      return matchesCategory && matchesPlatform;
+      return matchesCategory && matchesPlatform && matchesSearch;
     }).toList();
+  }
+
+  bool get _hasActiveFilters =>
+      selectedCategory != null ||
+      selectedPlatform != null ||
+      _searchQuery.trim().isNotEmpty;
+
+  void _clearFilters() {
+    setState(() {
+      selectedCategory = null;
+      selectedPlatform = null;
+      _searchQuery = '';
+    });
+  }
+
+  void _openGame(PokemonGameModel game) {
+    context.push('/Game-Description', extra: game);
   }
 
   @override
@@ -100,8 +128,11 @@ class _JuegosScreenState extends State<JuegosScreen> {
         unselectedItemColor: Colors.white70,
         currentIndex: 0,
         onTap: (index) {
-          if (index == 1) context.go('/search');
-          return context.go('/home');
+          if (index == 1) {
+            context.go('/search');
+          } else {
+            context.go('/home');
+          }
         }, items: [
           BottomNavigationBarItem(
             icon: Icon(Icons.catching_pokemon_rounded),
@@ -113,159 +144,273 @@ class _JuegosScreenState extends State<JuegosScreen> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: CustomScrollView(  
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFF1A3F6D),
+              Color(0xFF102947),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: CustomScrollView(
           slivers: [
 
             // widget que agrega un widget normal en este caso Row pero en un ScrollView
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-                child: Row(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF293F5B), Color(0xFF17202B)],
+                        ),
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.16),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              color: Colors.red.withOpacity(0.18),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.sports_esports_rounded,
+                              color: Colors.red.shade200,
+                              size: 28,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Explora el catálogo',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Encuentra tu próxima aventura Pokémon.',
+                                  style: TextStyle(
+                                    color: Colors.white.withOpacity(0.78),
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      onChanged: (value) =>
+                          setState(() => _searchQuery = value),
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: 'Buscar juego, género o consola...',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _searchQuery.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Limpiar búsqueda',
+                                onPressed: () =>
+                                    setState(() => _searchQuery = ''),
+                                icon: const Icon(Icons.close),
+                              ),
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding:
+                            const EdgeInsets.symmetric(vertical: 14),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-
-                          const SizedBox(height: 20),
-                          
-                          Text(
-                            'Catalogo de videojuegos de pokemon',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.red.shade700,
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 1.5,
-                            ),
-                          ),
-                          
-                          const SizedBox(height: 20),
-
-                          Text( 
-                            'Juego Pokemon',
-                            style: TextStyle(
-                              color: Colors.red.shade700,
-                              fontSize:28,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-
-                          const SizedBox(height: 4),
-                          
-                          Text(
-                            'Expolora las aventuras de cada generacion como entrenador',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize:14,
-                            ),
-                          ),
-
-                          const SizedBox(height: 10),
-
-                          DropdownButtonFormField<String>(
-                            decoration: InputDecoration(
-                              labelText: 'Categoria',
-                              prefixIcon: Icon(
-                                Icons.filter_alt_outlined,
-                                color: Colors.red.shade700,
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.tune_rounded,
+                                color: Color(0xFF17202B),
                               ),
-                              filled: true,
-                              fillColor: Colors.white,
-                              border: OutlineInputBorder(
-                                borderSide: BorderSide(
-                                  color: Colors.red.shade700,
-                                  width: 2,
+                              const SizedBox(width: 8),
+                              const Expanded(
+                                child: Text(
+                                  'Filtrar juegos',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
                                 ),
                               ),
+                              if (_hasActiveFilters)
+                                TextButton(
+                                  onPressed: _clearFilters,
+                                  child: const Text('Limpiar'),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Generación',
+                              prefixIcon: Icon(Icons.auto_awesome_outlined),
+                              border: OutlineInputBorder(),
+                              contentPadding: EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
                             ),
-                            hint: const Text('Todas'),
+                            hint: const Text('Todas las generaciones'),
                             value: selectedCategory,
-                            items: categories.map((category){
+                            items: categories.map((category) {
                               return DropdownMenuItem<String>(
                                 value: category,
                                 child: Text(category),
                               );
                             }).toList(),
                             onChanged: (category) {
-                              setState(() {
-                                selectedCategory = category;
-                              });
+                              setState(() => selectedCategory = category);
                             },
                           ),
 
                           const SizedBox(height: 12),
 
                           DropdownButtonFormField<String>(
+                            isExpanded: true,
                             decoration: const InputDecoration(
                               labelText: 'Consola',
-                              prefixIcon: Icon(Icons.videogame_asset_outlined),
-                              filled: true,
-                              fillColor: Colors.white,
+                              prefixIcon:
+                                  Icon(Icons.videogame_asset_outlined),
                               border: OutlineInputBorder(),
+                              contentPadding: EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
                             ),
+                            hint: const Text('Todas las consolas'),
                             value: selectedPlatform,
-                            hint: const Text('Todas'),
                             items: platforms.map((platform) {
-                              return DropdownMenuItem(
+                              return DropdownMenuItem<String>(
                                 value: platform,
                                 child: Text(platform),
                               );
                             }).toList(),
                             onChanged: (platform) {
-                              setState(() {
-                                selectedPlatform = platform;
-                              });
+                              setState(() => selectedPlatform = platform);
                             },
                           ),
+                          const SizedBox(height: 12),
+                          Text(
+                            '${filteredGames.length} '
+                            '${filteredGames.length == 1 ? 'juego encontrado' : 'juegos encontrados'}',
+                            style: TextStyle(
+                              color: Colors.blueGrey.shade700,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ],
-                      ),
-                    ),
-
-                    Container(
-                      width:48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: Colors.red.shade50,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.catching_pokemon_outlined,
-                        color: Colors.red.shade700,
-                        size:28,
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-
-            //es el padding de Sliver para la lista de juegos
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-              // es un ListView pero con scroll ademas de que es compatible con otros slivers
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final game = filteredGames[index];
-
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: _PokemonGameTile(
-                        game: game,
-                        onLongPress: () => context.push(
-                          '/Game-Description',
-                          extra: game,
+            if (filteredGames.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Container(
+                    margin: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.search_off_rounded,
+                          size: 42,
+                          color: Colors.blueGrey.shade400,
                         ),
-                      ),
-                    );
-                  },
-                  childCount: filteredGames.length,
+                        const SizedBox(height: 12),
+                        const Text(
+                          'No encontramos juegos',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Prueba otra búsqueda o limpia los filtros.',
+                          textAlign: TextAlign.center,
+                        ),
+                        if (_hasActiveFilters) ...[
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: _clearFilters,
+                            icon: const Icon(Icons.filter_alt_off),
+                            label: const Text('Limpiar filtros'),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final game = filteredGames[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: _PokemonGameTile(
+                          game: game,
+                          onTap: () => _openGame(game),
+                        ),
+                      );
+                    },
+                    childCount: filteredGames.length,
+                  ),
                 ),
               ),
-            )
           ],
+          ),
         ),
       ),
     );
@@ -275,11 +420,11 @@ class _JuegosScreenState extends State<JuegosScreen> {
 class _PokemonGameTile extends StatelessWidget {
 
   final PokemonGameModel game;
-  final VoidCallback onLongPress;
+  final VoidCallback onTap;
 
   const _PokemonGameTile({
     required this.game,
-    required this.onLongPress,
+    required this.onTap,
   });
 
   @override
@@ -289,7 +434,7 @@ class _PokemonGameTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onLongPress: onLongPress,
+        onTap: onTap,
         child: Container(
           decoration: BoxDecoration(
             border: Border.all(
@@ -313,6 +458,11 @@ class _PokemonGameTile extends StatelessWidget {
                 child: Image.asset(
                   game.imagenAssets,
                   fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) => Icon(
+                    Icons.videogame_asset_rounded,
+                    size: 42,
+                    color: game.color,
+                  ),
                 ),
               ),
               // Información del juego
@@ -382,12 +532,18 @@ class _PokemonGameTile extends StatelessWidget {
                           const SizedBox(width: 4),
 
                           Text(
-                            'Mantén presionado para ver detalles',
+                            'Toca para ver detalles',
                             style: TextStyle(
                               color: Colors.red.shade700,
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
                             ),
+                          ),
+                          const Spacer(),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 16,
+                            color: Colors.red.shade700,
                           ),
                         ],
                       ),
