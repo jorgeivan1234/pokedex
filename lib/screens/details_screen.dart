@@ -2,6 +2,8 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pokedex/mappers/caracteristicas_mapper.dart';
+import '../data/data.dart';
+import '../models/models.dart';
 import '../shared/infraestructure/service/services.dart';
 import '../shared/utils/pokemon_type_color.dart';
 import '../shared/widget/widget.dart';
@@ -23,6 +25,7 @@ class DetailsScreen extends StatefulWidget {
 class _DetailsScreenState extends State<DetailsScreen> {
   bool _esFavorito = false;
   final AudioPlayer _player = AudioPlayer();
+  bool _mostrarTodosMovimientos = false;
 
   @override
   void initState() {
@@ -61,6 +64,82 @@ class _DetailsScreenState extends State<DetailsScreen> {
     await _player.play(UrlSource(url));
   }
 
+  int _sumaBaseStats(dynamic rawStats) {
+    if (rawStats is! List) return 0;
+
+    return rawStats.whereType<Map>().fold<int>(0, (total, stat) {
+      final value = stat['base_stat'];
+      return total + (value is num ? value.toInt() : 0);
+    });
+  }
+
+  String _formatStatName(String name) {
+    const labels = <String, String>{
+      'hp': 'HP',
+      'attack': 'Ataque',
+      'defense': 'Defensa',
+      'special-attack': 'Ataque Especial',
+      'special-defense': 'Defensa Especial',
+      'speed': 'Velocidad',
+    };
+
+    return labels[name] ?? name.replaceAll('-', ' ');
+  }
+
+  String _formatApiName(String value) {
+    return value
+        .replaceAll('-', ' ')
+        .split(' ')
+        .where((word) => word.isNotEmpty)
+        .map((word) => '${word[0].toUpperCase()}${word.substring(1)}')
+        .join(' ');
+  }
+
+  Future<void> _openForm(String name) async {
+    try {
+      final pokemon = await obtenerPokemonPorNombre(name);
+
+      if (!mounted) return;
+
+      context.push('/details', extra: {
+        'pokemon': pokemon,
+        'pokemonSpecies': widget.pokemonSpecies,
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error al obtener los datos del Pokémon: $e')),
+      );
+    }
+  }
+
+  static const _apiVersionToGameId = <String, String> {
+    'red': 'red',
+    'blue': 'blue',
+    'yellow': 'yellow',
+  };
+
+  void _openGaemeVersion(String versionName) {
+    final gameId = _apiVersionToGameId[versionName];
+
+    PokemonGameModel? localGame;
+
+    for (final game in pokemonGames) {
+      if (game.id == gameId) {
+        localGame = game;
+        break;
+      }
+    }
+
+    if (localGame == null) {
+      context.push('/juego');
+      return;
+    }
+
+    context.push('/game-Description', extra: localGame);
+  }
+
   @override
   void dispose() {
     _player.dispose();
@@ -72,11 +151,11 @@ class _DetailsScreenState extends State<DetailsScreen> {
     final abilities = widget.pokemon['abilities'];
     final type = widget.pokemon['types'];
     final stats = widget.pokemon['stats'];
-    final gameGenerational = widget.pokemon['game_indices'];
+    // final gameGenerational = widget.pokemon['game_indices'];
     final heightMeters = (widget.pokemon['height']) / 10;
     final weightKg = (widget.pokemon['weight']) / 10;
     final items = widget.pokemon['held_items'];
-    final moves = widget.pokemon['moves'];
+    // final moves = widget.pokemon['moves'];
 
     final description =
         widget.pokemonSpecies['flavor_text_entries'] as List? ?? [];
@@ -100,6 +179,26 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
     final colorCard = pokemonTypeColor(typePrincipal);
     // final colorCard2 = pokemonTypeColor2(typePrincipal);
+
+    final rawStats = widget.pokemon['stats'];
+    final statItems = rawStats is List ? rawStats : const <dynamic> [];
+    final totalStats = _sumaBaseStats(rawStats);
+
+    final rawMoves = widget.pokemon['moves'];
+    final moves = rawMoves is List ? rawMoves : const <dynamic>[];
+    final visibleMoves = _mostrarTodosMovimientos
+        ? moves
+        : moves.take(5).toList();
+
+    final rawVarieties = widget.pokemonSpecies['varieties'];
+    final varieties = rawVarieties is List 
+        ? rawVarieties 
+        : const <dynamic>[];
+    
+    final rawGameIndices = widget.pokemon['game_indices'];
+    final gameGenerational = rawGameIndices is List
+        ? rawGameIndices
+        : const <dynamic>[];
 
     return Scaffold(
       //color del fondo scafoold
@@ -292,14 +391,92 @@ class _DetailsScreenState extends State<DetailsScreen> {
                                 icon: Icons.bar_chart_rounded,
                                 child: Column(
                                   children: [
-                                    for (final item in stats)
+                                    Container(
+                                      width: double.infinity,
+                                      margin: const EdgeInsets.only(bottom: 10),
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: colorCard.withValues(alpha: 0.2),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Total de Estadisticas',
+                                            style: TextStyle(fontWeight: FontWeight.bold),
+                                          ),
+                                          Text(
+                                            'No incluye los IVs, EVs ni naturaleza.',
+                                            style: Theme.of(context).textTheme.bodySmall,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+
+                                    Text(
+                                      'Total: $totalStats',
+                                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+
+                                    for (final item in statItems)
+                                      if(item is Map && item['stat'] is Map)
                                       _StatsRow(
-                                        name: item['stat']['name'].toString(),
-                                        value: item['base_stat'] as int,
+                                        name: _formatStatName(
+                                          item['stat']['name']?.toString() ?? '',
+                                        ),
+                                        value: item['base_stat'] is num
+                                            ? (item['base_stat'] as num).toInt()
+                                            : 0,
                                         color: colorCard,
                                       ),
                                   ],
                                 ),
+                              ),
+
+                              _ExpandableDetails(
+                                title: 'Movimientos (${moves.length})',
+                                icon: Icons.flash_on_rounded, 
+                                child: moves.isEmpty
+                                    ? const Text(
+                                        'No hay movimientos disponibles.',
+                                      )
+                                    : Column(
+                                        children: [
+                                          for(final entry in visibleMoves)
+                                            if(entry is Map && entry['move'] is Map)
+                                            _PokemonMoveCard(
+                                              move: Map<String, dynamic>.from(
+                                                entry['move'] as Map,
+                                              ),
+                                              label: _formatApiName(
+                                                entry['move']['name']?.toString() ?? 'Movimiento',
+                                              ),
+                                              onTap: () {
+                                                final moveData = Map<String, dynamic>.from(
+                                                  entry['move'] as Map,
+                                                );
+                                                context.push('/move', extra: moveData);
+                                              },
+                                            ),
+
+                                          if (moves.length > 8)
+                                            TextButton(
+                                              onPressed: () {
+                                                setState(() {
+                                                  _mostrarTodosMovimientos = !_mostrarTodosMovimientos;
+                                                });
+                                              },
+                                              child: Text(
+                                                _mostrarTodosMovimientos
+                                                    ? 'Mostrar menos'
+                                                    : 'ver todos (${moves.length})',
+                                              ),
+                                            ),
+                                        ],
+                                      ),
                               ),
 
                               _ExpandableDetails(
@@ -321,22 +498,64 @@ class _DetailsScreenState extends State<DetailsScreen> {
                                 ),
                               ),
 
+                              if (varieties.whereType<Map>().length > 1)
+                                _ExpandableDetails(
+                                  title: 'Formas aleternativas',
+                                  icon: Icons.auto_awesome_rounded,
+                                  child: Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: [
+                                      for (final variety in varieties)
+                                        if (variety is Map && 
+                                            variety['pokemon'] is Map &&
+                                            variety['pokemon']['name'] is String)
+                                        ActionChip(
+                                          avatar: Icon(
+                                            variety['is_default'] == true
+                                                ? Icons.check_circle_rounded
+                                                : Icons.auto_awesome_rounded,
+                                          ),
+                                          label: Text(
+                                            _formatApiName(
+                                              variety['pokemon']['name'].toString(),
+                                            ),
+                                          ),
+                                          onPressed: ()  => _openForm(
+                                            variety['pokemon']['name'].toString(),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+
                               _ExpandableDetails(
                                 title: 'Juegos y Generaciones',
                                 icon: Icons.videogame_asset_rounded,
-                                child: Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
+                                child: Column(
                                   children: [
                                     for (final item in gameGenerational)
-                                      Chip(
-                                        avatar: const Icon(
-                                          Icons.catching_pokemon_rounded,
-                                        ),
-                                        label: Text(
-                                          item['version']['name'].toString(),
-                                        ),
-                                      ),
+                                      if (item is Map && item['version'] is Map)
+                                        Card(
+                                          child: ListTile(
+                                            leading: Icon(
+                                              Icons.videogame_asset_rounded,
+                                              color: colorCard,
+                                            ),
+                                            title: Text(
+                                              _formatApiName(
+                                                item['version']['name'].toString(),
+                                              ),
+                                            ),
+                                            subtitle: Text(
+                                              'Indice en el juego: ${item['game_index']}',
+                                            ),
+                                            trailing: const Icon(Icons.chevron_right_outlined),
+                                            onTap: () => _openGaemeVersion(
+                                              item['version']['name'].toString(),
+                                            ),
+                                          ),
+                                        )
                                   ],
                                 ),
                               ),
@@ -551,6 +770,90 @@ class _ExpandableDetails extends StatelessWidget {
         childrenPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         children: [child],
       ),
+    );
+  }
+}
+
+class _PokemonMoveCard extends StatefulWidget {
+
+  final Map<String, dynamic> move;
+  final String label;
+  final VoidCallback onTap;
+
+  const _PokemonMoveCard({
+    required this.move, 
+    required this.label, 
+    required this.onTap
+  });
+
+  @override
+  State<_PokemonMoveCard> createState() => _PokemonMoveCardState();
+}
+
+class _PokemonMoveCardState extends State<_PokemonMoveCard> {
+  late Future<Map<String,dynamic>> _moveFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMove();
+  }
+
+  @override
+  void didUpdateWidget(covariant _PokemonMoveCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.move['url'] != widget.move['url']) {
+      _loadMove();
+    }
+  }
+
+  void _loadMove() {
+    _moveFuture = obtenerMovimientoPorUrl(widget.move['url'] as String);
+  }
+
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Map<String, dynamic>>(
+      future: _moveFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Card(
+            child: ListTile(
+              title: Text(widget.label),
+              subtitle: const Text('Cargando...'),
+              trailing: const CircularProgressIndicator(),
+            ),
+          );
+        }
+
+        if (snapshot.hasError || !snapshot.hasData) {
+          return Card(
+            child: ListTile(
+              title: Text(widget.label),
+              subtitle: const Text('Error al cargar los datos del movimiento'),
+              onTap: widget.onTap,
+            )
+          );
+        }
+
+        final typeData = snapshot.data!['type'];
+        final typeName = typeData is Map 
+            ? typeData['name']?.toString() ?? 'unknown' 
+            : 'unknown';
+        final color = pokemonTypeColor(typeName);
+
+        return Card(
+          color: color.withValues(alpha: 0.2),
+          child: ListTile(
+            title: Text(widget.label),
+            trailing: const Icon(Icons.chevron_right_outlined),
+            leading: Icon(Icons.bolt_rounded, color: color),
+            onTap: widget.onTap,
+          ),
+        );
+      },
     );
   }
 }
