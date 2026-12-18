@@ -26,11 +26,26 @@ class _DetailsScreenState extends State<DetailsScreen> {
   bool _esFavorito = false;
   final AudioPlayer _player = AudioPlayer();
   bool _mostrarTodosMovimientos = false;
+  final _abilitiesKey = GlobalKey();
+  final _statsKey = GlobalKey();
+  final _movesKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
     _cargarFavorito();
+  }
+
+  void _scrollToSection(GlobalKey key) {
+    final sectionContext = key.currentContext;
+    if (sectionContext == null) return;
+
+    Scrollable.ensureVisible(
+      sectionContext,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeInOut,
+      alignment: 0.5,
+    );
   }
 
   Future<void> _cargarFavorito() async {
@@ -274,6 +289,26 @@ class _DetailsScreenState extends State<DetailsScreen> {
                                 ),
                               ),
 
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                alignment: WrapAlignment.center,
+                                children: [
+                                  ActionChip(
+                                    label: Text('Habilidades'),
+                                    onPressed: () => _scrollToSection(_abilitiesKey),
+                                  ),
+                                  ActionChip(
+                                    label: Text('Estadisticas'),
+                                    onPressed: () => _scrollToSection(_statsKey),
+                                  ),
+                                  ActionChip(
+                                    label: Text('Movimientos'),
+                                    onPressed: () => _scrollToSection(_movesKey),
+                                  ),
+                                ],
+                              ),
+
                               const SizedBox(height: 10),
 
                               _DetailsSection(
@@ -359,124 +394,133 @@ class _DetailsScreenState extends State<DetailsScreen> {
                                 ),
                               ),
 
-                              _DetailsSection(
-                                title: 'Habilidades',
-                                icon: Icons.bolt_rounded,
-                                child: Wrap(
-                                  spacing: 8,
-                                  runSpacing: 4,
-                                  children: [
-                                    for (final item in abilities)
-                                      ActionChip(
-                                        avatar: Icon(
-                                          item['is_hidden'] == true
-                                              ? Icons.visibility_off_rounded
-                                              : Icons.bolt_rounded,
-                                          size: 18,
+                              KeyedSubtree(
+                                key: _abilitiesKey,
+                                child: _DetailsSection(
+                                  title: 'Habilidades',
+                                  icon: Icons.bolt_rounded,
+                                  child: Wrap(
+                                    spacing: 8,
+                                    runSpacing: 4,
+                                    children: [
+                                      for (final item in abilities)
+                                        ActionChip(
+                                          avatar: Icon(
+                                            item['is_hidden'] == true
+                                                ? Icons.visibility_off_rounded
+                                                : Icons.bolt_rounded,
+                                            size: 18,
+                                          ),
+                                          label: Text(
+                                            '${item['ability']['name']}'
+                                            '${item['is_hidden'] == true ? ' (oculta)' : ''}',
+                                          ),
+                                          onPressed: () => context.push(
+                                            '/abilities',
+                                            extra: item['ability'],
+                                          ),
                                         ),
-                                        label: Text(
-                                          '${item['ability']['name']}'
-                                          '${item['is_hidden'] == true ? ' (oculta)' : ''}',
-                                        ),
-                                        onPressed: () => context.push(
-                                          '/abilities',
-                                          extra: item['ability'],
-                                        ),
-                                      ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
-                              _DetailsSection(
-                                title: 'Estadisticas',
-                                icon: Icons.bar_chart_rounded,
-                                child: Column(
-                                  children: [
-                                    Container(
-                                      width: double.infinity,
-                                      margin: const EdgeInsets.only(bottom: 10),
-                                      padding: const EdgeInsets.all(10),
-                                      decoration: BoxDecoration(
-                                        color: colorCard.withValues(alpha: 0.2),
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'Total de Estadisticas',
-                                            style: TextStyle(fontWeight: FontWeight.bold),
-                                          ),
-                                          Text(
-                                            'No incluye los IVs, EVs ni naturaleza.',
-                                            style: Theme.of(context).textTheme.bodySmall,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-
-                                    Text(
-                                      'Total: $totalStats',
-                                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-
-                                    for (final item in statItems)
-                                      if(item is Map && item['stat'] is Map)
-                                      _StatsRow(
-                                        name: _formatStatName(
-                                          item['stat']['name']?.toString() ?? '',
+                              KeyedSubtree(
+                                key: _statsKey,
+                                child: _DetailsSection(
+                                  title: 'Estadisticas',
+                                  icon: Icons.bar_chart_rounded,
+                                  child: Column(
+                                    children: [
+                                      Container(
+                                        width: double.infinity,
+                                        margin: const EdgeInsets.only(bottom: 10),
+                                        padding: const EdgeInsets.all(10),
+                                        decoration: BoxDecoration(
+                                          color: colorCard.withValues(alpha: 0.2),
+                                          borderRadius: BorderRadius.circular(12),
                                         ),
-                                        value: item['base_stat'] is num
-                                            ? (item['base_stat'] as num).toInt()
-                                            : 0,
-                                        color: colorCard,
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Total de Estadisticas',
+                                              style: TextStyle(fontWeight: FontWeight.bold),
+                                            ),
+                                            Text(
+                                              'No incluye los IVs, EVs ni naturaleza.',
+                                              style: Theme.of(context).textTheme.bodySmall,
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                  ],
+                                
+                                      Text(
+                                        'Total: $totalStats',
+                                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                
+                                      for (final item in statItems)
+                                        if(item is Map && item['stat'] is Map)
+                                        _StatsRow(
+                                          name: _formatStatName(
+                                            item['stat']['name']?.toString() ?? '',
+                                          ),
+                                          value: item['base_stat'] is num
+                                              ? (item['base_stat'] as num).toInt()
+                                              : 0,
+                                          color: colorCard,
+                                        ),
+                                    ],
+                                  ),
                                 ),
                               ),
 
-                              _ExpandableDetails(
-                                title: 'Movimientos (${moves.length})',
-                                icon: Icons.flash_on_rounded, 
-                                child: moves.isEmpty
-                                    ? const Text(
-                                        'No hay movimientos disponibles.',
-                                      )
-                                    : Column(
-                                        children: [
-                                          for(final entry in visibleMoves)
-                                            if(entry is Map && entry['move'] is Map)
-                                            _PokemonMoveCard(
-                                              move: Map<String, dynamic>.from(
-                                                entry['move'] as Map,
-                                              ),
-                                              label: _formatApiName(
-                                                entry['move']['name']?.toString() ?? 'Movimiento',
-                                              ),
-                                              onTap: () {
-                                                final moveData = Map<String, dynamic>.from(
+                              KeyedSubtree(
+                                key: _movesKey,
+                                child: _ExpandableDetails(
+                                  title: 'Movimientos (${moves.length})',
+                                  icon: Icons.flash_on_rounded, 
+                                  child: moves.isEmpty
+                                      ? const Text(
+                                          'No hay movimientos disponibles.',
+                                        )
+                                      : Column(
+                                          children: [
+                                            for(final entry in visibleMoves)
+                                              if(entry is Map && entry['move'] is Map)
+                                              _PokemonMoveCard(
+                                                move: Map<String, dynamic>.from(
                                                   entry['move'] as Map,
-                                                );
-                                                context.push('/move', extra: moveData);
-                                              },
-                                            ),
-
-                                          if (moves.length > 8)
-                                            TextButton(
-                                              onPressed: () {
-                                                setState(() {
-                                                  _mostrarTodosMovimientos = !_mostrarTodosMovimientos;
-                                                });
-                                              },
-                                              child: Text(
-                                                _mostrarTodosMovimientos
-                                                    ? 'Mostrar menos'
-                                                    : 'ver todos (${moves.length})',
+                                                ),
+                                                label: _formatApiName(
+                                                  entry['move']['name']?.toString() ?? 'Movimiento',
+                                                ),
+                                                onTap: () {
+                                                  final moveData = Map<String, dynamic>.from(
+                                                    entry['move'] as Map,
+                                                  );
+                                                  context.push('/move', extra: moveData);
+                                                },
                                               ),
-                                            ),
-                                        ],
-                                      ),
+                                
+                                            if (moves.length > 8)
+                                              TextButton(
+                                                onPressed: () {
+                                                  setState(() {
+                                                    _mostrarTodosMovimientos = !_mostrarTodosMovimientos;
+                                                  });
+                                                },
+                                                child: Text(
+                                                  _mostrarTodosMovimientos
+                                                      ? 'Mostrar menos'
+                                                      : 'ver todos (${moves.length})',
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                ),
                               ),
 
                               _ExpandableDetails(

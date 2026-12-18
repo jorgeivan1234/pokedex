@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:pokedex/shared/infraestructure/service/poke_species_api_service.dart';
 import 'package:pokedex/shared/utils/pokemon_type_color.dart';
 import 'package:pokedex/shared/widget/widget.dart';
-
+import '../shared/utils/pokemon_search.dart';
 import '../shared/infraestructure/service/poke_api_service.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -14,51 +14,10 @@ class HomeScreen extends StatefulWidget {
   });
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<HomeScreen> createState() => HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  static const _types = [
-    'normal',
-    'fighting',
-    'flying',
-    'poison',
-    'ground',
-    'rock',
-    'bug',
-    'ghost',
-    'steel',
-    'fire',
-    'water',
-    'grass',
-    'electric',
-    'psychic',
-    'ice',
-    'dragon',
-    'dark',
-    'fairy'
-  ];
-
-  static const _typeLabels = <String, String> {
-    'normal': 'Normal',
-    'fighting': 'Lucha',
-    'flying': 'Volador',
-    'poison': 'Veneno',
-    'ground' : 'Tierra',
-    'rock' : 'Roca',
-    'bug': 'Bicho',
-    'ghost': 'Fantasma',
-    'steel': 'Acero',
-    'fire': 'Fuego',
-    'water': 'Agua',
-    'grass': 'Planta',
-    'electric': 'Eléctrico',
-    'psychic': 'Psíquico',
-    'ice': 'Hielo',
-    'dragon': 'Dragón',
-    'dark': 'Siniestro',
-    'fairy': 'Hada'
-  };
+class HomeScreenState extends State<HomeScreen> {
 
   //guardara lista de cantidades de pokemon mas grandes
   late Future<List<Map<String, dynamic>>> _pokemonFuture;
@@ -113,16 +72,11 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Map<String, dynamic>> _filterPokemonByType(
     List<Map<String, dynamic>> pokemon,
   ) {
-    final query = _searchQuery.trim().toLowerCase();
-
-    return pokemon.where((item) {
-      final name = item['name']?.toString().toLowerCase() ?? '';
-      final number = item['id']?.toString() ?? '';
-      final matchesSearch = query.isEmpty || name.contains(query) || number.contains(query);
-
-      final matchesType = _selectedType == null || _getTypes(item).contains(_selectedType);
-      return matchesSearch && matchesType;
-    }).toList();
+    return filterPokemon(
+      pokemon,
+      type: _selectedType,
+      query: _searchQuery,
+    );
   }
 
   @override
@@ -148,7 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       //llamada al draweScreen
       drawer: const DrawerScreen(),
-
+      bottomNavigationBar: PokedexNavigationBar(currentIndex: 0),
       body: Stack(
         children: [
           SizedBox.expand(
@@ -269,13 +223,13 @@ class _HomeScreenState extends State<HomeScreen> {
                               isSelected: _selectedType == null,
                               onSelected: () => setState(() => _selectedType =  null),
                             ),
-                            ..._types.map(
-                              (type) => _TypeChip(
-                                label: _typeLabels[type] ?? type,
-                                isSelected: _selectedType == type,
-                                color: pokemonTypeColor(type),
+                            ...pokemonTypeLabels.entries.map(
+                              (entry) => _TypeChip(
+                                label: entry.value,
+                                isSelected: _selectedType == entry.key,
+                                color: pokemonTypeColor(entry.key),
                                 onSelected: () {
-                                  setState(() => _selectedType =  type);
+                                  setState(() => _selectedType =  entry.key);
                                 },
                               ),
                             ),

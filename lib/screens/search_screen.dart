@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:pokedex/shared/infraestructure/service/poke_api_service.dart';
 import 'package:pokedex/shared/infraestructure/service/poke_species_api_service.dart';
 import '../shared/widget/widget.dart';
+import '../shared/utils/pokemon_search.dart';
 
 class SearchScreen extends StatefulWidget {
   
@@ -18,6 +19,7 @@ class _SearchScreenState extends State<SearchScreen> {
   late Future<List<Map<String, dynamic>>> _pokemonFuture;
   late Future<List<Map<String, dynamic>>> _specieFuture;
   final _searchController = TextEditingController();
+  String? _selectedType;
 
   @override
   void initState(){
@@ -75,6 +77,44 @@ class _SearchScreenState extends State<SearchScreen> {
                       ),
                     ),
                   ),
+
+                  const SizedBox(height: 12),
+
+                  SizedBox(
+                    height: 50,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        const SizedBox(width: 8),
+                        ChoiceChip(
+                          label: const Text('Todos'), 
+                          selected: _selectedType == null,
+                          onSelected: (selected) {
+                            setState(() {
+                              _selectedType = null;
+                            });
+                          },
+                        ),
+
+                        const SizedBox(width: 8),
+                        
+                        for (final entry in pokemonTypeLabels.entries)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(entry.value),
+                              selected: _selectedType == entry.key,
+                              onSelected: (selected) {
+                                setState(() {
+                                  _selectedType = selected ? entry.key : null;
+                                });
+                              },
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  
                   Expanded(
                     child: FutureBuilder(
                       future: _pokemonFuture, 
@@ -92,12 +132,11 @@ class _SearchScreenState extends State<SearchScreen> {
 
                         final pokemon = snapshot.data ?? [];
 
-                        final query = _searchController.text.trim().toLowerCase();
-                        final resultados = pokemon.where((p) {
-                          final nombre = p['name'].toString().toLowerCase();
-                          final numero = p['id'].toString();
-                          return nombre.contains(query) || numero.contains(query);
-                        }).toList();
+                        final resultados = filterPokemon(
+                          pokemon,
+                          type: _selectedType,
+                          query: _searchController.text,
+                        );
 
                         return FutureBuilder(
                           future: _specieFuture, 

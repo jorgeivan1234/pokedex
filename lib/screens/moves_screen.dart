@@ -163,10 +163,71 @@ class _MovesScreenState extends State<MovesScreen> {
                   ? move['damage_class']['name'].toString()
                   : 'Desconcido';
 
+              Widget sectionTitle(String label, IconData icon) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Icon(icon, size: 20, color: Colors.black),
+                      const SizedBox(width: 8),
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              Widget statTile(String label, String value, IconData icon) {
+                return Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(icon, size: 20, color: Colors.black),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              label,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              value,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    ],
+                  ),
+                );
+              }
+
               return SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
                 child: Card(
                   color: colorCard.withValues(alpha: 0.7),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(20),
                     child: Column(
@@ -180,90 +241,114 @@ class _MovesScreenState extends State<MovesScreen> {
 
                         const SizedBox(height: 16),
 
-                        const Text(
-                          'Descripción',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        Wrap(
+                          spacing: 8,
+                         runSpacing: 8,
+                          children: [
+                            Chip(
+                              avatar: const Icon(Icons.category, size: 20),
+                              label: Text(
+                                'Tipo: ${_formatName(type)}',
+                                style: const TextStyle(fontSize: 14),
+                              ),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            Chip(
+                              avatar: const Icon(Icons.shield, size: 20),
+                              label: Text(
+                                'Categoria: ${_formatName(damageClass)}',
+                                style: const TextStyle(fontSize: 14),
+                              ),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ],
                         ),
+
+                        const SizedBox(height: 24),
+
+                        sectionTitle('Descripcion', Icons.note_outlined),
 
                         const SizedBox(height: 8),
 
                         Text(
                           description.toString(),
-                          textAlign: TextAlign.justify,
+                          style: const TextStyle(
+                            fontSize: 16, 
+                            height: 1.5,
+                          ),
                         ),
 
                         if (flavorText != null) ...[
-                          const SizedBox(height: 16),
 
-                          const Text(
-                            'Texto del juego',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+                          const SizedBox(height: 20),
+
+                          sectionTitle('Texto del juego', Icons.menu_book_outlined),
 
                           const SizedBox(height: 8),
 
                           Text(
                             flavorText.toString().replaceAll('\n', ' '),
-                            textAlign: TextAlign.justify,
+                            style: const TextStyle(
+                              fontSize: 16, 
+                              height: 1.5,
+                            ),
                           ),
                         ],
 
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 20),
 
-                        const Text(
-                          'Datos del movimiento',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        sectionTitle('Estadisticas', Icons.bar_chart_rounded),
+
+                        const SizedBox(height: 8),
+
+                        GridView.count(
+                          crossAxisCount: 2,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          childAspectRatio: 2,
+                          children: [
+                            statTile('Potencia', move['power']?.toString() ?? 'No aplica', Icons.flash_on),
+                            statTile('Precision', move['accuracy']?.toString() ?? 'No aplica', Icons.gps_fixed),
+                            statTile('PP', move['pp']?.toString() ?? 'No disponible', Icons.replay_rounded),
+                            statTile('Prioridad', move['priority']?.toString() ?? '0', Icons.low_priority),
+                          ],
+                        ),
+
+                        const SizedBox(height: 20),
+
+                        sectionTitle(
+                          'Pokemon que puede aprenderlo (${learnedByPokemon.length})', 
+                          Icons.catching_pokemon
                         ),
 
                         const SizedBox(height: 8),
 
-                        Text('Tipo: ${_formatName(type)}'),
-
-                        Text('Categoria: ${_formatName(damageClass)}'),
-
-                        Text('Potencia: ${move['power'] ?? 'No aplica'}'),
-
-                        Text('Precision: ${move['accuracy'] ?? 'No aplica'}'),
-
-                        Text('PP: ${move['pp'] ?? 'No disponibllle'}'),
-
-                        Text('Prioridad: ${move['priority'] ?? 0}'),
-
-                        const SizedBox(height: 16),
-
-                        Text(
-                          'Pokemon que puede aprenderlo: ${learnedByPokemon.length}',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                        if (learnedByPokemon.isEmpty)
+                          const Text(
+                            'No hay Pokémon que puedan aprender este movimiento.',
+                            style: TextStyle(fontSize: 16),
+                          )
+                        else
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final entry in learnedByPokemon.whereType<Map>())
+                                if (entry['name'] is String)
+                                  Chip(
+                                    avatar: const Icon(Icons.catching_pokemon, size: 20),
+                                    label: Text(
+                                      _formatName(entry['name'] as String),
+                                      style: const TextStyle(fontSize: 14),
+                                    ),
+                                    backgroundColor: Colors.white.withValues(alpha: 0.5),
+                                    side: BorderSide.none,
+                                  ),
+                            ],
                           ),
-                        ),
 
-                        const SizedBox(height: 8),
-
-                        for (final entry in learnedByPokemon.whereType<Map>())
-                          if (entry['name'] is String)
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: const Icon(
-                                Icons.catching_pokemon,
-                                size: 40,
-                                color: Colors.white,
-                              ),
-                              title: Text(
-                                _formatName(entry['name'] as String),
-                                style: const TextStyle(color: Colors.white),
-                              ),
-                            ),
                       ],
                     ),
                   ),
